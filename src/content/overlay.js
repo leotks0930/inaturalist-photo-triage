@@ -1,5 +1,5 @@
 (() => {
-  const UI_VERSION = 19;
+  const UI_VERSION = 20;
   const CHANNEL = "inat-photo-triage-v12";
   const MAX_GROUP_PHOTOS = 20;
   const UPLOAD_CHUNK_SIZE = 5;

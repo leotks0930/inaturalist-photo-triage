@@ -1079,19 +1079,34 @@ kbd {
   opacity: 0.58;
 }
 
-.multi-crop-modal-card {
-  width: min(1080px, 100%);
-  max-height: min(92vh, 900px);
-  padding: 24px;
+.modal-layer .modal-card.multi-crop-modal-card {
+  display: flex;
+  width: min(1500px, calc(100vw - 48px));
+  height: min(980px, calc(100vh - 48px));
+  max-height: calc(100vh - 48px);
+  flex-direction: column;
+  padding: 20px 24px;
+  overflow: hidden;
+}
+
+.modal-layer .modal-card.multi-crop-modal-card > h2,
+.modal-layer .modal-card.multi-crop-modal-card > .modal-copy,
+.modal-layer .modal-card.multi-crop-modal-card > .multi-crop-controls,
+.modal-layer .modal-card.multi-crop-modal-card > .modal-actions {
+  flex: 0 0 auto;
+}
+
+.modal-layer .modal-card.multi-crop-modal-card > .modal-actions {
+  margin-top: 12px;
 }
 
 .multi-crop-workspace {
   display: flex;
-  min-height: 240px;
-  max-height: 62vh;
+  min-height: 0;
+  flex: 1 1 auto;
   align-items: center;
   justify-content: center;
-  margin-top: 18px;
+  margin-top: 12px;
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.13);
   border-radius: 14px;
@@ -1105,6 +1120,7 @@ kbd {
   position: relative;
   display: inline-flex;
   max-width: 100%;
+  max-height: 100%;
   line-height: 0;
 }
 
@@ -1113,7 +1129,7 @@ kbd {
   width: auto;
   height: auto;
   max-width: 100%;
-  max-height: 60vh;
+  max-height: 100%;
   pointer-events: none;
   user-select: none;
   -webkit-user-drag: none;
@@ -1130,11 +1146,11 @@ kbd {
 .multi-crop-rect {
   position: absolute;
   box-sizing: border-box;
-  border: 2px solid #fffdf7;
-  background: rgba(201, 137, 58, 0.18);
+  border: 1px solid rgba(255, 253, 247, 0.94);
+  background: rgba(201, 137, 58, 0.14);
   box-shadow:
-    0 0 0 1px rgba(0, 0, 0, 0.5),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+    0 0 0 1px rgba(0, 0, 0, 0.28),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.1);
   cursor: move;
   touch-action: none;
 }
@@ -1144,14 +1160,14 @@ kbd {
   top: 5px;
   left: 5px;
   display: grid;
-  min-width: 22px;
-  height: 22px;
-  padding: 0 5px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
   border-radius: 999px;
   background: var(--ochre);
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.32);
   color: #fffdf7;
-  font-size: 10px;
+  font-size: 9px;
   font-weight: 900;
   line-height: 1;
   place-items: center;
@@ -1159,19 +1175,19 @@ kbd {
 
 .multi-crop-delete {
   position: absolute;
-  top: -9px;
-  right: -9px;
+  top: -7px;
+  right: -7px;
   display: grid;
-  width: 23px;
-  height: 23px;
+  width: 18px;
+  height: 18px;
   padding: 0;
-  border: 2px solid #fffdf7;
+  border: 1px solid #fffdf7;
   border-radius: 999px;
   background: #8c3e2f;
   box-shadow: 0 2px 7px rgba(0, 0, 0, 0.38);
   color: #fffdf7;
   cursor: pointer;
-  font-size: 15px;
+  font-size: 12px;
   font-weight: 800;
   line-height: 1;
   place-items: center;
@@ -1179,35 +1195,35 @@ kbd {
 
 .multi-crop-handle {
   position: absolute;
-  width: 13px;
-  height: 13px;
-  border: 2px solid #fffdf7;
-  border-radius: 4px;
+  width: 9px;
+  height: 9px;
+  border: 1px solid #fffdf7;
+  border-radius: 2px;
   background: var(--ochre);
   box-shadow: 0 2px 5px rgba(0, 0, 0, 0.32);
 }
 
 .multi-crop-handle-nw {
-  top: -7px;
-  left: -7px;
+  top: -5px;
+  left: -5px;
   cursor: nwse-resize;
 }
 
 .multi-crop-handle-ne {
-  top: -7px;
-  right: -7px;
+  top: -5px;
+  right: -5px;
   cursor: nesw-resize;
 }
 
 .multi-crop-handle-sw {
-  bottom: -7px;
-  left: -7px;
+  bottom: -5px;
+  left: -5px;
   cursor: nesw-resize;
 }
 
 .multi-crop-handle-se {
-  right: -7px;
-  bottom: -7px;
+  right: -5px;
+  bottom: -5px;
   cursor: nwse-resize;
 }
 
@@ -2041,8 +2057,11 @@ kbd {
     padding: 18px 14px;
   }
 
-  .multi-crop-modal-card {
-    padding: 18px 14px;
+  .modal-layer .modal-card.multi-crop-modal-card {
+    width: calc(100vw - 48px);
+    height: calc(100dvh - 48px);
+    max-height: calc(100dvh - 48px);
+    padding: 16px 14px;
   }
 
   .color-modal-card {
@@ -2078,7 +2097,7 @@ kbd {
   }
 
   .multi-crop-source-image {
-    max-height: 53vh;
+    max-height: 100%;
   }
 
   .multi-crop-controls {
