@@ -330,6 +330,39 @@
     "直方圖": "Histogram",
     "雙擊重設": "Double-click to reset"
     ,
+    "多生物選取": "Select multiple organisms",
+    "多個矩形分開觀察": "Split multiple rectangles into observations",
+    "在圖片上拖曳新增多個矩形。每個矩形會輸出成一張照片，並各自建立獨立的觀察項目。":
+      "Drag on the image to add multiple rectangles. Each rectangle becomes a separate photo and observation.",
+    "拖曳空白處新增矩形；拖曳矩形可移動，拖曳角點可調整大小。":
+      "Drag empty space to add a rectangle. Drag a rectangle to move it, or drag a corner to resize it.",
+    "清除全部": "Clear all",
+    "分開選取的生物": "Split selected organisms",
+    "已選取 {count} 個範圍": "{count} areas selected",
+    "分開 {count} 個生物": "Split {count} organisms",
+    "正在輸出選取…": "Rendering selections…",
+    "正在分開觀察…": "Creating observations…",
+    "正在分開選取的生物…": "Splitting selected organisms…",
+    "無法產生第 {index} 個選取。": "Could not generate selection {index}.",
+    "選取照片沒有全部加入 iNaturalist 草稿。":
+      "Not all selected photos were added to the iNaturalist draft.",
+    "已分開為 {count} 張照片，但其中 {failed} 張上傳失敗。":
+      "Split into {count} photos, but {failed} failed to upload.",
+    "已分開為 {count} 張照片；iNaturalist 仍在背景上傳 {pending} 張。":
+      "Split into {count} photos. iNaturalist is still uploading {pending} in the background.",
+    "已分開為 {count} 張獨立觀察照片。":
+      "Split into {count} separate observation photos.",
+    "目前 iNaturalist 上傳器不支援分開多個選取。":
+      "The current iNaturalist uploader does not support splitting multiple selections.",
+    "請至少選取兩個生物範圍。": "Select at least two organism areas.",
+    "選取照片資料不完整。": "Selected photo data is incomplete.",
+    "部分選取照片沒有加入 iNaturalist 草稿。":
+      "Some selected photos were not added to the iNaturalist draft.",
+    "選取照片沒有各自建立獨立觀察項目。":
+      "Selected photos did not become separate observations.",
+    "已建立選取照片，但無法移除原照片。":
+      "Created the selected photos, but could not remove the original photo.",
+    "移除此選取": "Remove this selection",
     "裁切與調色會保留在這個編輯工作區，按「套用編輯」時一次套用。":
       "Crop and color changes stay in this workspace and are applied together with “Apply edits”.",
     "套用編輯": "Apply edits",
@@ -610,6 +643,39 @@
     "直方圖": "直方图",
     "雙擊重設": "双击重置"
     ,
+    "多生物選取": "多生物选择",
+    "多個矩形分開觀察": "多个矩形分开观察",
+    "在圖片上拖曳新增多個矩形。每個矩形會輸出成一張照片，並各自建立獨立的觀察項目。":
+      "在图片上拖曳可添加多个矩形。每个矩形会输出为一张照片，并分别建立独立的观察项目。",
+    "拖曳空白處新增矩形；拖曳矩形可移動，拖曳角點可調整大小。":
+      "在空白处拖曳可添加矩形；拖曳矩形可移动，拖曳角点可调整大小。",
+    "清除全部": "清除全部",
+    "分開選取的生物": "分开选中的生物",
+    "已選取 {count} 個範圍": "已选择 {count} 个范围",
+    "分開 {count} 個生物": "分开 {count} 个生物",
+    "正在輸出選取…": "正在输出选区…",
+    "正在分開觀察…": "正在建立观察项目…",
+    "正在分開選取的生物…": "正在分开选中的生物…",
+    "無法產生第 {index} 個選取。": "无法生成第 {index} 个选区。",
+    "選取照片沒有全部加入 iNaturalist 草稿。":
+      "选区照片没有全部加入 iNaturalist 草稿。",
+    "已分開為 {count} 張照片，但其中 {failed} 張上傳失敗。":
+      "已分开为 {count} 张照片，但其中 {failed} 张上传失败。",
+    "已分開為 {count} 張照片；iNaturalist 仍在背景上傳 {pending} 張。":
+      "已分开为 {count} 张照片；iNaturalist 仍在后台上传 {pending} 张。",
+    "已分開為 {count} 張獨立觀察照片。":
+      "已分开为 {count} 张独立观察照片。",
+    "目前 iNaturalist 上傳器不支援分開多個選取。":
+      "当前 iNaturalist 上传器不支持分开多个选区。",
+    "請至少選取兩個生物範圍。": "请至少选择两个生物范围。",
+    "選取照片資料不完整。": "选区照片资料不完整。",
+    "部分選取照片沒有加入 iNaturalist 草稿。":
+      "部分选区照片没有加入 iNaturalist 草稿。",
+    "選取照片沒有各自建立獨立觀察項目。":
+      "选区照片没有分别建立独立观察项目。",
+    "已建立選取照片，但無法移除原照片。":
+      "已建立选区照片，但无法移除原照片。",
+    "移除此選取": "移除此选区",
     "裁切與調色會保留在這個編輯工作區，按「套用編輯」時一次套用。":
       "裁切与调色会保留在这个编辑工作区，按“应用编辑”时一次应用。",
     "套用編輯": "应用编辑",
@@ -889,6 +955,39 @@
     "直方圖": "ヒストグラム",
     "雙擊重設": "ダブルクリックでリセット"
     ,
+    "多生物選取": "複数生物を選択",
+    "多個矩形分開觀察": "複数の矩形を別々の観察に分割",
+    "在圖片上拖曳新增多個矩形。每個矩形會輸出成一張照片，並各自建立獨立的觀察項目。":
+      "画像上でドラッグして複数の矩形を追加します。各矩形は別々の写真・観察項目になります。",
+    "拖曳空白處新增矩形；拖曳矩形可移動，拖曳角點可調整大小。":
+      "空白をドラッグして矩形を追加し、矩形をドラッグして移動、角をドラッグしてサイズ変更できます。",
+    "清除全部": "すべてクリア",
+    "分開選取的生物": "選択した生物を分割",
+    "已選取 {count} 個範圍": "{count} 個の範囲を選択",
+    "分開 {count} 個生物": "{count} 個の生物を分割",
+    "正在輸出選取…": "選択範囲を出力中…",
+    "正在分開觀察…": "観察項目を作成中…",
+    "正在分開選取的生物…": "選択した生物を分割中…",
+    "無法產生第 {index} 個選取。": "{index} 番目の選択範囲を作成できません。",
+    "選取照片沒有全部加入 iNaturalist 草稿。":
+      "選択した写真がすべて iNaturalist の下書きに追加されませんでした。",
+    "已分開為 {count} 張照片，但其中 {failed} 張上傳失敗。":
+      "{count} 枚に分割しましたが、{failed} 枚のアップロードに失敗しました。",
+    "已分開為 {count} 張照片；iNaturalist 仍在背景上傳 {pending} 張。":
+      "{count} 枚に分割しました。残り {pending} 枚はバックグラウンドでアップロード中です。",
+    "已分開為 {count} 張獨立觀察照片。":
+      "{count} 枚の独立した観察写真に分割しました。",
+    "目前 iNaturalist 上傳器不支援分開多個選取。":
+      "現在の iNaturalist アップローダーは複数選択の分割に対応していません。",
+    "請至少選取兩個生物範圍。": "生物の範囲を 2 個以上選択してください。",
+    "選取照片資料不完整。": "選択した写真データが不完全です。",
+    "部分選取照片沒有加入 iNaturalist 草稿。":
+      "一部の選択写真が iNaturalist の下書きに追加されませんでした。",
+    "選取照片沒有各自建立獨立觀察項目。":
+      "選択した写真が個別の観察項目になりませんでした。",
+    "已建立選取照片，但無法移除原照片。":
+      "選択写真は作成しましたが、元の写真を削除できませんでした。",
+    "移除此選取": "この選択範囲を削除",
     "裁切與調色會保留在這個編輯工作區，按「套用編輯」時一次套用。":
       "トリミングと色調整はこの編集画面に保持され、「編集を適用」でまとめて適用されます。",
     "套用編輯": "編集を適用",
@@ -1180,6 +1279,39 @@
     "直方圖": "Histograma",
     "雙擊重設": "Doble clic para restablecer"
     ,
+    "多生物選取": "Seleccionar varios organismos",
+    "多個矩形分開觀察": "Separar varios rectángulos en observaciones",
+    "在圖片上拖曳新增多個矩形。每個矩形會輸出成一張照片，並各自建立獨立的觀察項目。":
+      "Arrastra sobre la imagen para añadir varios rectángulos. Cada uno se convertirá en una foto y una observación independiente.",
+    "拖曳空白處新增矩形；拖曳矩形可移動，拖曳角點可調整大小。":
+      "Arrastra en un espacio vacío para añadir un rectángulo. Arrástralo para moverlo o usa una esquina para cambiar el tamaño.",
+    "清除全部": "Borrar todo",
+    "分開選取的生物": "Separar organismos seleccionados",
+    "已選取 {count} 個範圍": "{count} áreas seleccionadas",
+    "分開 {count} 個生物": "Separar {count} organismos",
+    "正在輸出選取…": "Generando selecciones…",
+    "正在分開觀察…": "Creando observaciones…",
+    "正在分開選取的生物…": "Separando organismos seleccionados…",
+    "無法產生第 {index} 個選取。": "No se pudo generar la selección {index}.",
+    "選取照片沒有全部加入 iNaturalist 草稿。":
+      "No todas las fotos seleccionadas se añadieron al borrador de iNaturalist.",
+    "已分開為 {count} 張照片，但其中 {failed} 張上傳失敗。":
+      "Dividido en {count} fotos, pero {failed} no se pudieron subir.",
+    "已分開為 {count} 張照片；iNaturalist 仍在背景上傳 {pending} 張。":
+      "Dividido en {count} fotos. iNaturalist sigue subiendo {pending} en segundo plano.",
+    "已分開為 {count} 張獨立觀察照片。":
+      "Dividido en {count} fotos de observación independientes.",
+    "目前 iNaturalist 上傳器不支援分開多個選取。":
+      "El cargador actual de iNaturalist no permite separar varias selecciones.",
+    "請至少選取兩個生物範圍。": "Selecciona al menos dos áreas de organismos.",
+    "選取照片資料不完整。": "Los datos de la foto seleccionada están incompletos.",
+    "部分選取照片沒有加入 iNaturalist 草稿。":
+      "Algunas fotos seleccionadas no se añadieron al borrador de iNaturalist.",
+    "選取照片沒有各自建立獨立觀察項目。":
+      "Las fotos seleccionadas no se convirtieron en observaciones independientes.",
+    "已建立選取照片，但無法移除原照片。":
+      "Se crearon las fotos seleccionadas, pero no se pudo quitar la foto original.",
+    "移除此選取": "Quitar esta selección",
     "裁切與調色會保留在這個編輯工作區，按「套用編輯」時一次套用。":
       "El recorte y el color se conservan en este espacio y se aplican juntos con «Aplicar ediciones».",
     "套用編輯": "Aplicar ediciones",

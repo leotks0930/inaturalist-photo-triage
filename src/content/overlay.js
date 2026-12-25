@@ -1,6 +1,6 @@
 (() => {
-  const UI_VERSION = 18;
-  const CHANNEL = "inat-photo-triage-v11";
+  const UI_VERSION = 19;
+  const CHANNEL = "inat-photo-triage-v12";
   const MAX_GROUP_PHOTOS = 20;
   const UPLOAD_CHUNK_SIZE = 5;
   const DELETE_CONFIRM_WINDOW_MS = 3000;
@@ -69,6 +69,7 @@
     fileInputPurpose: null,
     crop: null,
     color: null,
+    multiCrop: null,
     session: null,
     currentIndex: 0,
     processedFileIds: new Set(),
@@ -181,6 +182,7 @@
     state.modal = null;
     state.crop = null;
     state.color = null;
+    state.multiCrop = null;
     elements.shell.classList.remove("is-open");
     elements.shell.setAttribute("aria-hidden", "true");
     renderModal();
@@ -746,6 +748,21 @@
                 </span>
                 <kbd>4</kbd>
               </button>
+
+              <button class="action-button action-multi-crop" id="multiCropButton" type="button" data-command="multi-crop">
+                <span class="action-icon">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <rect x="3.5" y="5" width="9" height="8" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.6"/>
+                    <rect x="11.5" y="11" width="9" height="8" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.6"/>
+                    <path d="M17 3v4M15 5h4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+                  </svg>
+                </span>
+                <span class="action-copy">
+                  <strong>多生物選取</strong>
+                  <small>多個矩形分開觀察</small>
+                </span>
+                <kbd>M</kbd>
+              </button>
             </div>
 
             <div class="queue-section">
@@ -821,6 +838,7 @@
       "zoomLabel",
       "zoomInstruction",
       "editButton",
+      "multiCropButton",
       "localFileInput",
       "fileName",
       "captureTime",
@@ -855,6 +873,9 @@
     elements.separateButton = shadow.querySelector('[data-command="separate"]');
     elements.deleteButton = shadow.querySelector('[data-command="delete"]');
     elements.groupsButton = shadow.querySelector('[data-command="groups"]');
+    elements.multiCropButton = shadow.querySelector(
+      '[data-command="multi-crop"]'
+    );
     elements.uploadSourceButton = shadow.querySelector(
       '[data-command="upload-local"]'
     );
@@ -897,13 +918,15 @@
     });
     elements.localFileInput.addEventListener("change", async event => {
       const purpose = state.fileInputPurpose;
+      const input = event.currentTarget;
+      const files = input.files;
       state.fileInputPurpose = null;
       if (purpose === "upload") {
-        await uploadLocalFiles(event.target.files);
+        await uploadLocalFiles(files);
       } else {
-        await loadLocalFiles(event.target.files);
+        await loadLocalFiles(files);
       }
-      event.target.value = "";
+      input.value = "";
     });
 
     shadow.addEventListener("click", event => {
@@ -1167,6 +1190,8 @@
     elements.nextButton.disabled = state.busy;
     elements.editButton.disabled =
       state.busy || !localEntry?.decodable;
+    elements.multiCropButton.disabled =
+      state.busy || !localEntry?.decodable;
     renderQueueStrip();
 
     elements.photoImage.classList.remove("is-ready");
@@ -1237,6 +1262,9 @@
       case "groups":
         openGroupPicker();
         return;
+      case "multi-crop":
+        openMultiCropEditor();
+        return;
       case "load-local":
         state.fileInputPurpose = "load";
         elements.localFileInput.click();
@@ -1282,6 +1310,12 @@
         resetCropSelection();
         resetColorAdjustments();
         return;
+      case "reset-multi-crop":
+        resetMultiCropSelections();
+        return;
+      case "confirm-multi-crop":
+        await applyMultiCropSelections();
+        return;
       case "zoom-in":
         zoomAtCenter(1.35);
         return;
@@ -1295,6 +1329,7 @@
         state.modal = null;
         state.crop = null;
         state.color = null;
+        state.multiCrop = null;
         renderModal();
         return;
       case "confirm-delete":
@@ -1332,6 +1367,7 @@
         state.modal = null;
         state.crop = null;
         state.color = null;
+        state.multiCrop = null;
         renderModal();
       } else {
         close();
@@ -1364,6 +1400,13 @@
       event.preventDefault();
       event.stopPropagation();
       handleCommand(keyAction);
+      return;
+    }
+
+    if (event.key.toLowerCase() === "m") {
+      event.preventDefault();
+      event.stopPropagation();
+      handleCommand("multi-crop");
       return;
     }
 
@@ -1838,6 +1881,7 @@
       elements.deleteButton,
       elements.groupsButton,
       elements.editButton,
+      elements.multiCropButton,
       elements.uploadSourceButton,
       elements.loadSourceButton,
       elements.previousButton,
@@ -1887,6 +1931,9 @@
     } else if (state.modal.type === "edit") {
       elements.modalCard.classList.add("combined-editor-card");
       renderCombinedEditor(state.modal);
+    } else if (state.modal.type === "multi-crop") {
+      elements.modalCard.classList.add("multi-crop-modal-card");
+      renderMultiCropEditor(state.modal);
     }
     I18N.translateDom(elements.modalCard);
   }
@@ -1913,6 +1960,7 @@
     }
     state.crop = null;
     state.color = null;
+    state.multiCrop = null;
     state.modal = { type: "edit", photo, entry, activeTool };
     renderModal();
   }
@@ -2019,6 +2067,553 @@
     }
     if (tool === "color") {
       drawColorCurve();
+    }
+  }
+
+  function openMultiCropEditor() {
+    const photo = currentPhoto();
+    const entry = photo
+      ? state.localByPhotoId.get(photo.fileId)
+      : null;
+    if (!photo || !entry) {
+      showToast("請先載入這張照片的本機原圖。", "error");
+      return;
+    }
+    if (!entry.decodable) {
+      showToast(
+        "這個格式無法在瀏覽器中預覽或裁切，但仍可由插件直接上傳。",
+        "error"
+      );
+      return;
+    }
+    state.crop = null;
+    state.color = null;
+    state.multiCrop = null;
+    state.modal = { type: "multi-crop", photo, entry };
+    renderModal();
+  }
+
+  function renderMultiCropEditor(modal) {
+    const title = document.createElement("h2");
+    title.textContent = "多生物選取";
+    const copy = document.createElement("p");
+    copy.className = "modal-copy";
+    copy.textContent =
+      "在圖片上拖曳新增多個矩形。每個矩形會輸出成一張照片，並各自建立獨立的觀察項目。";
+
+    const workspace = document.createElement("div");
+    workspace.className = "multi-crop-workspace";
+    const stage = document.createElement("div");
+    stage.className = "multi-crop-stage";
+    const image = document.createElement("img");
+    image.className = "multi-crop-source-image";
+    image.src = modal.entry.url;
+    image.alt = modal.entry.file.name;
+    image.draggable = false;
+    const layer = document.createElement("div");
+    layer.className = "multi-crop-layer";
+    stage.append(image, layer);
+    workspace.appendChild(stage);
+
+    const controls = document.createElement("div");
+    controls.className = "multi-crop-controls";
+    const hint = document.createElement("span");
+    hint.textContent =
+      "拖曳空白處新增矩形；拖曳矩形可移動，拖曳角點可調整大小。";
+    const count = document.createElement("strong");
+    count.className = "multi-crop-count";
+    controls.append(hint, count);
+
+    const actions = document.createElement("div");
+    actions.className = "modal-actions";
+    const reset = document.createElement("button");
+    reset.type = "button";
+    reset.className = "ghost-button";
+    reset.dataset.command = "reset-multi-crop";
+    reset.textContent = "清除全部";
+    const cancel = document.createElement("button");
+    cancel.type = "button";
+    cancel.className = "ghost-button";
+    cancel.dataset.command = "close-modal";
+    cancel.textContent = "取消";
+    const confirm = document.createElement("button");
+    confirm.type = "button";
+    confirm.className = "solid-button";
+    confirm.dataset.command = "confirm-multi-crop";
+    confirm.textContent = "分開選取的生物";
+    const actionRight = document.createElement("div");
+    actionRight.className = "color-action-right";
+    actionRight.append(cancel, confirm);
+    actions.append(reset, actionRight);
+
+    elements.modalCard.append(title, copy, workspace, controls, actions);
+    state.multiCrop = {
+      photo: modal.photo,
+      entry: modal.entry,
+      image,
+      workspace,
+      layer,
+      count,
+      confirm,
+      selections: [],
+      drag: null,
+      nextId: 1,
+      applying: false
+    };
+
+    layer.addEventListener("pointerdown", startMultiCropPointer);
+    layer.addEventListener("pointermove", moveMultiCropPointer);
+    layer.addEventListener("pointerup", endMultiCropPointer);
+    layer.addEventListener("pointercancel", endMultiCropPointer);
+    image.addEventListener(
+      "error",
+      () => showToast("無法載入本機原圖。", "error"),
+      { once: true }
+    );
+    updateMultiCropControls();
+  }
+
+  function startMultiCropPointer(event) {
+    const multi = state.multiCrop;
+    if (!multi || multi.applying || event.button !== 0) {
+      return;
+    }
+    const bounds = multi.layer.getBoundingClientRect();
+    if (!bounds.width || !bounds.height) {
+      return;
+    }
+
+    const deleteButton = event.target.closest("[data-multi-delete]");
+    if (deleteButton) {
+      const selectionElement = deleteButton.closest(".multi-crop-rect");
+      if (selectionElement) {
+        removeMultiCropSelection(selectionElement.dataset.selectionId);
+      }
+      event.preventDefault();
+      return;
+    }
+
+    const selectionElement = event.target.closest(".multi-crop-rect");
+    if (selectionElement) {
+      const selection = multi.selections.find(
+        item => String(item.id) === selectionElement.dataset.selectionId
+      );
+      if (!selection) {
+        return;
+      }
+      const handle = event.target.closest("[data-multi-handle]");
+      multi.drag = {
+        mode: handle?.dataset.multiHandle || "move",
+        selection,
+        startRect: { ...selection.rect },
+        startX: event.clientX,
+        startY: event.clientY,
+        pointerId: event.pointerId,
+        bounds
+      };
+    } else {
+      const point = multiCropEventPoint(event, bounds);
+      const selection = addMultiCropSelection({
+        x: point.x,
+        y: point.y,
+        width: 0,
+        height: 0
+      });
+      multi.drag = {
+        mode: "new",
+        selection,
+        start: point,
+        pointerId: event.pointerId,
+        bounds
+      };
+    }
+
+    multi.layer.setPointerCapture(event.pointerId);
+    event.preventDefault();
+  }
+
+  function moveMultiCropPointer(event) {
+    const multi = state.multiCrop;
+    const drag = multi?.drag;
+    if (!drag || drag.pointerId !== event.pointerId) {
+      return;
+    }
+    const dx = (event.clientX - drag.startX) / drag.bounds.width;
+    const dy = (event.clientY - drag.startY) / drag.bounds.height;
+    if (drag.mode === "new") {
+      const point = multiCropEventPoint(event, drag.bounds);
+      drag.selection.rect = {
+        x: Math.min(drag.start.x, point.x),
+        y: Math.min(drag.start.y, point.y),
+        width: Math.abs(point.x - drag.start.x),
+        height: Math.abs(point.y - drag.start.y)
+      };
+    } else {
+      const minWidth = Math.min(0.2, Math.max(0.015, 20 / drag.bounds.width));
+      const minHeight = Math.min(0.2, Math.max(0.015, 20 / drag.bounds.height));
+      drag.selection.rect = resizeMultiCropRect(
+        drag.startRect,
+        drag.mode,
+        dx,
+        dy,
+        minWidth,
+        minHeight
+      );
+    }
+    positionMultiCropSelection(drag.selection);
+    event.preventDefault();
+  }
+
+  function endMultiCropPointer(event) {
+    const multi = state.multiCrop;
+    const drag = multi?.drag;
+    if (!drag || drag.pointerId !== event.pointerId) {
+      return;
+    }
+    if (multi.layer.hasPointerCapture(event.pointerId)) {
+      multi.layer.releasePointerCapture(event.pointerId);
+    }
+    multi.drag = null;
+    if (drag.mode === "new") {
+      const { width, height } = drag.selection.rect;
+      const minWidth = Math.min(0.2, Math.max(0.015, 20 / drag.bounds.width));
+      const minHeight = Math.min(0.2, Math.max(0.015, 20 / drag.bounds.height));
+      if (width < minWidth || height < minHeight) {
+        removeMultiCropSelection(drag.selection.id);
+      }
+    } else if (event.type === "pointercancel") {
+      drag.selection.rect = drag.startRect;
+      positionMultiCropSelection(drag.selection);
+    }
+    updateMultiCropControls();
+  }
+
+  function multiCropEventPoint(event, bounds) {
+    return {
+      x: clamp((event.clientX - bounds.left) / bounds.width, 0, 1),
+      y: clamp((event.clientY - bounds.top) / bounds.height, 0, 1)
+    };
+  }
+
+  function resizeMultiCropRect(start, mode, dx, dy, minWidth, minHeight) {
+    let { x, y, width, height } = start;
+    if (mode === "move") {
+      return {
+        x: clamp(x + dx, 0, 1 - width),
+        y: clamp(y + dy, 0, 1 - height),
+        width,
+        height
+      };
+    }
+    if (mode.includes("w")) {
+      const right = x + width;
+      x = clamp(x + dx, 0, right - minWidth);
+      width = right - x;
+    }
+    if (mode.includes("e")) {
+      width = clamp(width + dx, minWidth, 1 - x);
+    }
+    if (mode.includes("n")) {
+      const bottom = y + height;
+      y = clamp(y + dy, 0, bottom - minHeight);
+      height = bottom - y;
+    }
+    if (mode.includes("s")) {
+      height = clamp(height + dy, minHeight, 1 - y);
+    }
+    return { x, y, width, height };
+  }
+
+  function addMultiCropSelection(rect) {
+    const multi = state.multiCrop;
+    const selection = {
+      id: multi.nextId++,
+      rect: { ...rect },
+      element: document.createElement("div")
+    };
+    selection.element.className = "multi-crop-rect";
+    selection.element.dataset.selectionId = String(selection.id);
+
+    const number = document.createElement("span");
+    number.className = "multi-crop-number";
+    selection.element.appendChild(number);
+
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "multi-crop-delete";
+    remove.dataset.multiDelete = "true";
+    remove.title = I18N.t("移除此選取");
+    remove.textContent = "×";
+    selection.element.appendChild(remove);
+
+    for (const handle of ["nw", "ne", "sw", "se"]) {
+      const grip = document.createElement("span");
+      grip.className = `multi-crop-handle multi-crop-handle-${handle}`;
+      grip.dataset.multiHandle = handle;
+      selection.element.appendChild(grip);
+    }
+
+    multi.selections.push(selection);
+    multi.layer.appendChild(selection.element);
+    renumberMultiCropSelections();
+    positionMultiCropSelection(selection);
+    updateMultiCropControls();
+    return selection;
+  }
+
+  function positionMultiCropSelection(selection) {
+    const { rect, element } = selection;
+    element.style.left = `${rect.x * 100}%`;
+    element.style.top = `${rect.y * 100}%`;
+    element.style.width = `${rect.width * 100}%`;
+    element.style.height = `${rect.height * 100}%`;
+  }
+
+  function removeMultiCropSelection(selectionId) {
+    const multi = state.multiCrop;
+    if (!multi) {
+      return;
+    }
+    const selection = multi.selections.find(
+      item => String(item.id) === String(selectionId)
+    );
+    if (!selection) {
+      return;
+    }
+    selection.element.remove();
+    multi.selections = multi.selections.filter(item => item !== selection);
+    renumberMultiCropSelections();
+    updateMultiCropControls();
+  }
+
+  function renumberMultiCropSelections() {
+    const multi = state.multiCrop;
+    if (!multi) {
+      return;
+    }
+    multi.selections.forEach((selection, index) => {
+      const number = selection.element.querySelector(".multi-crop-number");
+      if (number) {
+        number.textContent = String(index + 1);
+      }
+    });
+  }
+
+  function resetMultiCropSelections() {
+    const multi = state.multiCrop;
+    if (!multi || multi.applying) {
+      return;
+    }
+    for (const selection of multi.selections) {
+      selection.element.remove();
+    }
+    multi.selections = [];
+    multi.drag = null;
+    updateMultiCropControls();
+  }
+
+  function updateMultiCropControls() {
+    const multi = state.multiCrop;
+    if (!multi) {
+      return;
+    }
+    const count = multi.selections.length;
+    multi.count.textContent = I18N.format("已選取 {count} 個範圍", { count });
+    multi.confirm.disabled = multi.applying || count < 2;
+    if (!multi.applying) {
+      multi.confirm.textContent = count
+        ? I18N.format("分開 {count} 個生物", { count })
+        : I18N.t("分開選取的生物");
+    }
+  }
+
+  async function applyMultiCropSelections() {
+    const multi = state.multiCrop;
+    if (!multi || multi.selections.length < 2 || multi.applying || state.busy) {
+      return;
+    }
+    multi.applying = true;
+    updateMultiCropControls();
+    multi.confirm.disabled = true;
+    multi.confirm.textContent = I18N.t("正在輸出選取…");
+
+    try {
+      const sourceWidth = multi.image.naturalWidth;
+      const sourceHeight = multi.image.naturalHeight;
+      const outputType =
+        multi.entry.file.type === "image/png" ? "image/png" : "image/jpeg";
+      const extension = outputType === "image/png" ? "png" : "jpg";
+      const timestamp = Date.now();
+      const baseName = multi.entry.file.name.replace(/\.[^.]+$/, "");
+      const items = [];
+
+      for (let index = 0; index < multi.selections.length; index += 1) {
+        const selection = multi.selections[index];
+        const rect = selection.rect;
+        const sourceX = rect.x * sourceWidth;
+        const sourceY = rect.y * sourceHeight;
+        const sourceCropWidth = Math.max(1, rect.width * sourceWidth);
+        const sourceCropHeight = Math.max(1, rect.height * sourceHeight);
+        let width = Math.max(1, Math.round(sourceCropWidth));
+        let height = Math.max(1, Math.round(sourceCropHeight));
+        const scale = Math.min(1, 16384 / Math.max(width, height));
+        width = Math.max(1, Math.round(width * scale));
+        height = Math.max(1, Math.round(height * scale));
+
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const context = canvas.getContext("2d");
+        context.imageSmoothingEnabled = true;
+        context.imageSmoothingQuality = "high";
+        context.drawImage(
+          multi.image,
+          sourceX,
+          sourceY,
+          sourceCropWidth,
+          sourceCropHeight,
+          0,
+          0,
+          width,
+          height
+        );
+        const blob = await new Promise(resolve =>
+          canvas.toBlob(
+            resolve,
+            outputType,
+            outputType === "image/jpeg" ? CROP_JPEG_QUALITY : undefined
+          )
+        );
+        if (!blob) {
+          throw new Error(
+            I18N.format("無法產生第 {index} 個選取。", {
+              index: index + 1
+            })
+          );
+        }
+        items.push({
+          blob,
+          name: `${baseName}-multi-${timestamp}-${index + 1}.${extension}`,
+          type: outputType,
+          width,
+          height
+        });
+      }
+
+      multi.confirm.textContent = I18N.t("正在分開觀察…");
+      state.busy = true;
+      setActionBusy(true);
+      showToast("正在分開選取的生物…");
+
+      const payloadFiles = [];
+      const transfer = [];
+      for (const item of items) {
+        const arrayBuffer = await item.blob.arrayBuffer();
+        payloadFiles.push({
+          name: item.name,
+          type: item.type,
+          arrayBuffer
+        });
+        transfer.push(arrayBuffer);
+      }
+
+      const snapshot = await bridgeRequest(
+        "addSeparatedCrops",
+        {
+          fileId: multi.photo.fileId,
+          files: payloadFiles
+        },
+        60000,
+        transfer
+      );
+      const uploadedIds = snapshot.uploadedFileIds || [];
+      if (uploadedIds.length !== items.length) {
+        throw new Error("選取照片沒有全部加入 iNaturalist 草稿。");
+      }
+
+      const entries = items.map((item, index) => {
+        const file = new File([item.blob], item.name, {
+          type: item.type,
+          lastModified: timestamp + index
+        });
+        return {
+          file,
+          url: URL.createObjectURL(item.blob),
+          width: item.width,
+          height: item.height,
+          decodable: true
+        };
+      });
+
+      const originalFileId = multi.photo.fileId;
+      if (state.session) {
+        const queueIndex = state.session.queue.indexOf(originalFileId);
+        if (queueIndex >= 0) {
+          state.session.queue.splice(queueIndex, 1, ...uploadedIds);
+        }
+        if (state.processedFileIds.delete(originalFileId)) {
+          uploadedIds.forEach(fileId =>
+            state.processedFileIds.add(fileId)
+          );
+        }
+      }
+      state.counts.separated += uploadedIds.length;
+      appendLocalEntries(entries);
+      state.snapshot = snapshot;
+      matchLocalFilesToPhotos();
+      uploadedIds.forEach((fileId, index) => {
+        state.localByPhotoId.set(fileId, entries[index]);
+      });
+      state.modal = null;
+      state.multiCrop = null;
+      state.crop = null;
+      state.color = null;
+      renderModal();
+      state.zoom.photoId = null;
+      resetZoom();
+      render();
+
+      const failedCount = snapshot.failedUploadNames?.length || 0;
+      if (failedCount) {
+        showToast(
+          I18N.format(
+            "已分開為 {count} 張照片，但其中 {failed} 張上傳失敗。",
+            {
+              count: uploadedIds.length,
+              failed: failedCount
+            }
+          ),
+          "error"
+        );
+      } else if (snapshot.pendingUploadCount) {
+        showToast(
+          I18N.format(
+            "已分開為 {count} 張照片；iNaturalist 仍在背景上傳 {pending} 張。",
+            {
+              count: uploadedIds.length,
+              pending: snapshot.pendingUploadCount
+            }
+          )
+        );
+      } else {
+        showToast(
+          I18N.format("已分開為 {count} 張獨立觀察照片。", {
+            count: uploadedIds.length
+          })
+        );
+      }
+    } catch (error) {
+      showToast(
+        error instanceof Error ? error.message : String(error),
+        "error"
+      );
+    } finally {
+      state.busy = false;
+      setActionBusy(false);
+      if (state.multiCrop) {
+        state.multiCrop.applying = false;
+        updateMultiCropControls();
+      }
     }
   }
 
@@ -2714,6 +3309,7 @@
     state.modal = null;
     state.crop = null;
     state.color = null;
+    state.multiCrop = null;
     renderModal();
     state.zoom.photoId = null;
     resetZoom();

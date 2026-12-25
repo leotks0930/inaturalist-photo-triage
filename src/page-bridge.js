@@ -1,6 +1,6 @@
 (() => {
-  const CHANNEL = "inat-photo-triage-v11";
-  const BRIDGE_VERSION = 11;
+  const CHANNEL = "inat-photo-triage-v12";
+  const BRIDGE_VERSION = 12;
   const MAX_GROUP_PHOTOS = 20;
 
   if (window.__INAT_REVIEW_BRIDGE__?.version === BRIDGE_VERSION) {
@@ -414,6 +414,126 @@
     };
   }
 
+  async function addSeparatedCrops(payload) {
+    const { store, uploaderProps, state, card, file } = findPhoto(
+      payload.fileId
+    );
+    if (
+      typeof uploaderProps.onDrop !== "function" ||
+      typeof uploaderProps.insertDroppedFilesBefore !== "function"
+    ) {
+      throw new Error("目前 iNaturalist 上傳器不支援分開多個選取。");
+    }
+    if (!Array.isArray(payload.files) || payload.files.length < 2) {
+      throw new Error("請至少選取兩個生物範圍。");
+    }
+
+    const files = payload.files.map((item, index) => {
+      if (!item?.arrayBuffer || !item.name || !item.type) {
+        throw new Error("選取照片資料不完整。");
+      }
+      const croppedFile = new File([item.arrayBuffer], item.name, {
+        type: item.type,
+        lastModified: Date.now() + index
+      });
+      croppedFile.preview = URL.createObjectURL(croppedFile);
+      return croppedFile;
+    });
+
+    const originalFileId = String(file.id);
+    const originalCardId = String(card.id);
+    const wasOnlyFile =
+      Object.values(card.files || {}).filter(isPhotoFile).length <= 1;
+    const cardIndex = state.obsPositions.findIndex(
+      cardId => String(cardId) === originalCardId
+    );
+    const beforeCardId =
+      cardIndex >= 0 ? state.obsPositions[cardIndex + 1] : undefined;
+    const before = snapshot();
+    const beforeIds = new Set(before.photos.map(photo => photo.fileId));
+
+    uploaderProps.insertDroppedFilesBefore(files, beforeCardId);
+    const latest = await waitForSnapshot(
+      snapshot =>
+        snapshot.photos.filter(photo => !beforeIds.has(photo.fileId)).length >=
+        files.length,
+      20000,
+      150
+    );
+    const newPhotos = latest.photos
+      .filter(photo => !beforeIds.has(photo.fileId))
+      .sort((a, b) => a.orderIndex - b.orderIndex);
+    const remaining = [...newPhotos];
+    const replacements = files.map((replacement, requestIndex) => {
+      let photoIndex = remaining.findIndex(
+        photo => photo.name === replacement.name
+      );
+      if (photoIndex < 0 && remaining.length) {
+        photoIndex = 0;
+      }
+      if (photoIndex < 0) {
+        return null;
+      }
+      const [photo] = remaining.splice(photoIndex, 1);
+      return { requestIndex, photo };
+    });
+    if (replacements.some(item => !item)) {
+      throw new Error("部分選取照片沒有加入 iNaturalist 草稿。");
+    }
+    if (
+      new Set(replacements.map(item => item.photo.cardId)).size !==
+      replacements.length
+    ) {
+      throw new Error("選取照片沒有各自建立獨立觀察項目。");
+    }
+
+    store.dispatch({ type: "REMOVE_FILE", file });
+    let latestState = await waitForSnapshot(
+      snapshot =>
+        !snapshot.photos.some(photo => photo.fileId === originalFileId)
+    ).then(() => store.getState()?.dragDropZone);
+    const latestCard = latestState?.obsCards?.[originalCardId];
+    if (
+      wasOnlyFile &&
+      latestCard &&
+      Object.values(latestCard.files || {}).filter(isPhotoFile).length === 0
+    ) {
+      store.dispatch({ type: "REMOVE_OBS_CARD", obsCard: latestCard });
+      latestState = await waitForSnapshot(
+        snapshot =>
+          !snapshot.groups.some(group => group.id === originalCardId)
+      ).then(() => store.getState()?.dragDropZone);
+    }
+
+    const finalSnapshot = snapshot();
+    if (finalSnapshot.photos.some(photo => photo.fileId === originalFileId)) {
+      throw new Error("已建立選取照片，但無法移除原照片。");
+    }
+    const finalById = new Map(
+      finalSnapshot.photos.map(photo => [photo.fileId, photo])
+    );
+    const uploadedFileIds = replacements.map(
+      item => item.photo.fileId
+    );
+    const replacementUploadStates = uploadedFileIds.map(
+      fileId => finalById.get(fileId)?.uploadState || "unknown"
+    );
+
+    return {
+      ...finalSnapshot,
+      uploadedFileIds,
+      replacementUploadStates,
+      failedUploadNames: replacements
+        .filter(
+          item => finalById.get(item.photo.fileId)?.uploadState === "failed"
+        )
+        .map(item => item.photo.name),
+      pendingUploadCount: replacementUploadStates.filter(
+        state => state !== "uploaded" && state !== "failed"
+      ).length
+    };
+  }
+
   async function uploadPhotoFiles(payload) {
     const { uploaderProps } = getContext();
     if (typeof uploaderProps.onDrop !== "function") {
@@ -512,6 +632,8 @@
         return deletePhoto(payload);
       case "addCroppedPhoto":
         return addCroppedPhoto(payload);
+      case "addSeparatedCrops":
+        return addSeparatedCrops(payload);
       case "uploadPhotoFiles":
         return uploadPhotoFiles(payload);
       default:
